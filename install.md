@@ -7,6 +7,7 @@ Our training will use 4 software packages:
 - [Arm](https://developer.arm.com/tools-and-software/gnu-toolchain) toolchain for embeded environment
 - [Git](https://git-scm.com/) distributed version control system
 - [Renode](https://antmicro.com/platforms/renode/) emulator of hardware 
+- [Zephyr-dashboard](https://zephyr-dashboard.renode.io/) all .repl, .resc, .elf ... files related to various platforms.
 
 ```
 windows:
