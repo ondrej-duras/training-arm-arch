@@ -8,6 +8,7 @@ Our training will use 4 software packages:
 - [Git](https://git-scm.com/) distributed version control system
 - [Renode](https://antmicro.com/platforms/renode/) emulator of hardware 
 - [Zephyr-dashboard](https://zephyr-dashboard.renode.io/) all .repl, .resc, .elf ... files related to various platforms.
+- [verks.ai HW descriptions](https://verks.ai)
 
 ```
 windows:
