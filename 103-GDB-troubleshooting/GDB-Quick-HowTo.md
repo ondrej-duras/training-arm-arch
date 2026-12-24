@@ -33,12 +33,125 @@
    machine IsGdbServerConnected.
    ```
 8. nastartovanie debugera
+   ```text
    c:\opt\arm\bin\arm-none-eabi-gdb.exe
+   ```
 
 9. prepojenie debugera s renode
+   ```text
    (gdb) target remote :7000
+   (gdb) info target
+   ```
 
-10. pozriet start vrchol zasobnika a start programu
+10. skontrolovanie relacie na strane GDB
+   ```text
+   (gdb) info target
+   (gdb) show commands
+   (gdb) show commands 1
+   (gdb) # ine nieje ...
+   ```
+
+11. pozriet start vrchol zasobnika a start programu
+   ```text
     (gdb) x/2wx 0x0
-    vypise 2 32-bit vektory: vrchol zasobnika a adresu programu po resete
+    0x0:    0x20020000      0x00000009
+   ```
+    - vypise 2 32-bit vektory: vrchol zasobnika a adresu programu po resete
+    - vrchol zasobnika normalne ukazuje na koniec SRAM (128kB u nRF52833)
+    - a smernik zaciatku programu (po resete) ukazuje na adresu 0x8
+    - +1 znamena, ze instrukcie su Thumb rozsirenie
+
+12. pozretie obsahu registrov
+   ```text
+    (gdb) info registers
+    r0             0x50000000          1342177280
+    r1             0x1                 1
+    r2             0x10000000          268435456
+    r3             0x200000            2097152
+    r4             0x0                 0
+    r5             0x0                 0
+    r6             0x0                 0
+    r7             0x0                 0
+    r8             0x0                 0
+    r9             0x0                 0
+    r10            0x0                 0
+    r11            0x0                 0
+    r12            0x0                 0
+    sp             0x20020000          0x20020000
+    lr             0x0                 0
+    pc             0x26                0x26
+    xpsr           0x1000000           16777216
+    fpscr          0x0                 0
+    msp            0x20020000          537001984
+    psp            0x0                 0
+    vpr            0x0                 [ P0=0 MASK01=0 MASK23=0 ]
+    primask        0x0                 0
+    basepri        0x0                 0
+    faultmask      0x0                 0
+    control        0x0                 0
+    p0             0x0                 0
+    (gdb)
+   ```
+
+13. registre sa daju pozerat aj po jednom
+   ```text
+    (gdb) info register r0 pc sp xpsr
+    r0             0x50000000          1342177280
+    pc             0x26                0x26
+    sp             0x20020000          0x20020000
+    xpsr           0x1000000           16777216
+    (gdb)
+  ```
+
+14. pozeranie obsahu pamate - prikaz 'x' = explain
+    priklad: **x/2bu 0x20000000**
+    - **x/** - prikaz explain
+    - 2 - dve polozky
+    - b - bajty b=byte,s=16-bit,w=32-bit,d=64-bit,f=float,i=instruction
+    - u - format u=unsigned,d=decimal_signed,x-hexa
+    - 0x20000000 - adresa 2000 0000hexa = prvy byte SRAM chipu
+
+15. prezretie disassemblatu
+    ```text
+    (gdb) disassemble /r 0x08,0x028
+    Dump of assembler code from 0x8 to 0x28:
+       0x00000008:  f04f 40a0       mov.w   r0, #1342177280 @ 0x50000000
+       0x0000000c:  2101            movs    r1, #1
+       0x0000000e:  f8c0 1754       str.w   r1, [r0, #1876] @ 0x754
+       0x00000012:  f8c0 1770       str.w   r1, [r0, #1904] @ 0x770
+       0x00000016:  f04f 5280       mov.w   r2, #268435456  @ 0x10000000
+       0x0000001a:  f8c0 250c       str.w   r2, [r0, #1292] @ 0x50c
+       0x0000001e:  f44f 1300       mov.w   r3, #2097152    @ 0x200000
+       0x00000022:  f8c0 3508       str.w   r3, [r0, #1288] @ 0x508
+    => 0x00000026:  e7fe            b.n     0x26
+     ```
+
+16. zapisanie do a precitanie z BINarneho suboru
+    ```text
+     dump binary memory c:\tmp\data.bin 0x08 0x40
+     restore c:\tmp\data.bin binary 0x20000000
+   ```
+   tym sa dosiahlo prekopirovanie bloku pamate s programom z FLASH do SRAM
+
+17. sposob zapisu a precitania ihex formatu
+   ```text
+   dump ihex memory /tmp/code.hex 0x00000008 0x00000040
+   restore /tmp/code.hex
+   ```
+   Pozor ! IHEX uz adresy obsahuje, tak ak clovek chce presunut blok dat,
+   tak cielove adresy si musi prepisat v IHEX subore editorom.
+
+18. zapisanie disassemblatu
+   ```text
+    set logging file /tmp/disasm.txt
+    set logging enabled on
+    x/16i 0x00000008
+    set logging enabled off
+  ```
+19. sledovanie zivej konverzacie medzi renode a gdb
+   ```text
+   set debug remote 1
+   ```
+
+
 
