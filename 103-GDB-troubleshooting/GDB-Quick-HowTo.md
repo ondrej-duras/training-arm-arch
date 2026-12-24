@@ -32,4 +32,13 @@
    machine StopGdbServer
    machine IsGdbServerConnected.
    ```
+8. nastartovanie debugera
+   c:\opt\arm\bin\arm-none-eabi-gdb.exe
+
+9. prepojenie debugera s renode
+   (gdb) target remote :7000
+
+10. pozriet start vrchol zasobnika a start programu
+    (gdb) x/2wx 0x0
+    vypise 2 32-bit vektory: vrchol zasobnika a adresu programu po resete
 
