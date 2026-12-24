@@ -1,0 +1,373 @@
+
+Skip to main content
+Accessibility help
+Merry Christmas 2026
+Merry Christmas 2026
+AI Mode
+All
+Images
+Videos
+News
+More
+Upgrade
+Ahoj Google,
+poassemblerujeme ?
+Ahoj! Jasné, poďme do toho.
+Keďže existuje viacero platforiem a syntaxí, rád sa prispôsobím tomu, na čom práve pracuješ. Môžeme spolu:
+
+    Písať alebo ladiť kód (napr. x86, x86-64, ARM, AVR, MIPS).
+    Vysvetliť inštrukcie, registre, prácu so zásobníkom (stack) alebo adresovanie pamäte.
+    Optimalizovať konkrétne rutiny alebo prevádzať kód z C/C++ do assembleru.
+
+Stačí poslať kód, s ktorým potrebuješ pomôcť, alebo napísať, akú úlohu ideme riešiť.
+Aby sme mohli hneď začať, daj mi prosím vedieť:
+
+    O akú architektúru procesora ide (napr. x86-64, ARM, AVR)
+    Aký assembler a operačný systém používaš (napr. NASM na Linuxe, MASM na Windowse)
+    Konkrétnu úlohu alebo kus kódu, na ktorý sa pozrieme
+
+AI responses may include mistakes. Learn more
+Casu je dnes malo, tak iba nacrtneme.
+Vcera si naskrtol, ze vies prepojit GDB mojho arm-none-eabi toolchainu s renode.io
+Povedzme, ze mame
+https://github.com/ondrej-duras/training-arm-arch/tree/main/101-gpio
+a mozme si z neho urobit kopiu 103-gdb ...kde cez debuger si to budeme ladit.
+Ako na to ? Asi bude treba v tom 003-LED-ON.resc bude treba nieco upravit. Vsak ?
+Presne tak, trafil si to úplne presne! Úprava je v skutočnosti veľmi jednoduchá – do skriptu .resc stačí pridať jeden príkaz na spustenie GDB servera a postarať sa o to, aby emulácia nebežala skôr, než sa pripojíš. (Poznámka: Priamy obsah tvojich súborov 003-LED-ON.resc a makefile sa mi z GitHubu nepodarilo načítať, takže vychádzam zo štandardnej štruktúry Renode skriptov).
+Renode - documentation 
++1
+1. Úprava .resc skriptu (napr. 003-LED-ON.resc)
+Do tvojho skriptu v novej zložke 103-gdb doplň príkaz machine StartGdbServer a uisti sa, že na konci nemáš príkaz start (alebo ho zakomentuj), aby procesor zastal hneď na prvej inštrukcii po resete:
+Renode - documentation 
++1
+text
+
+# ... tvoje existujúce načítanie platformy (.repl) a firmvéru (LoadELF alebo LoadHEX) ...
+
+# Spustí GDB server na porte 3333 (čaká na pripojenie debuggera)
+machine StartGdbServer 3333
+
+# Príkaz 'start' tu NECHÁME ZAKOMENTOVANÝ, aby si mohol krokovať od úplného začiatku
+# start
+
+Use code with caution.
+2. Kompilácia s ladiacimi symbolmi (.elf + flag -g)
+Aby GDB vedelo priradiť strojový kód k tvojim riadkom v .s súbore a názvom návestí (labels):
+
+    Pri preklade cez arm-none-eabi-as (alebo gcc) pridaj prepínač -g.
+    Do Renode aj do GDB je ideálne načítať výsledný .elf súbor (nie .hex), pretože .elf obsahuje kompletnú tabuľku symbolov a riadkov.
+
+3. Rýchle pripojenie z terminálu
+
+    Prvý terminál (Renode): Spusti svoj upravený skript:
+    bash
+
+    renode 003-LED-ON.resc
+
+    Use code with caution.
+    Druhý terminál (GDB): Spusti arm-none-eabi-gdb s tvojím .elf súborom a pripoj sa na port 3333: 
+    bash
+
+    arm-none-eabi-gdb tvoj_subor.elf
+    (gdb) target remote :3333
+    (gdb) monitor start
+    (gdb) stepi
+
+    Use code with caution.
+
+(Tip: Príkaz monitor start pošle z GDB priamo do Renode pokyn na odbrzdenie simulácie, a stepi / si krokuje presne po jednej assemblerovskej inštrukcii).
+Viac detailov nájdeš aj v oficiálnej dokumentácii Renode k GDB
+. 
+Keď budeš mať nabudúce viac času, pošli mi sem obsah tvojho makefile a 003-LED-ON.resc, a môžeme si nastaviť:
+
+    Presné GDB makrá (napr. automatické vypisovanie registrov pri každom kroku)
+    Konfiguráciu pre VS Code, ak by si to chcel klikať vizuálne
+
+AI responses may include mistakes. Learn more
+
+    Renode - documentation
+    Debugging with GDB - Renode - documentation
+    14 Oct 2026 — Renode GDB Debugging: Uses GDB remote protocol; virtual time pauses when emulated CPU is halted. Connection & Emulation: `StartGdb...
+    Renode - documentation
+    Debugging software with Visual Studio Code - Renode
+    18 Dec 2026 — # Debugging software with Visual Studio Code Debugging software with Visual Studio Code - Renode - documentation # Debugging softw...
+
+Moj subor tam nejaky nacitany je ...ten 003-GPIO-LEDON.s
+ale ten je pre tuto chvilu nepodstatny.
+Povedzme, ze tam je a bezi v nekonecnom cykle
+V tom prípade je to ešte jednoduchšie a rýchlejšie – pripojíš sa za behu priamo do tej nekonečnej slučky a okamžite ju prerušíš.
+Keďže ti kód už v Renode beží, postup je nasledujúci:
+1. Do .resc skriptu pridaj len tento jeden riadok:
+text
+
+machine StartGdbServer 3333
+
+Use code with caution.
+(Príkaz start nechaj na konci tak, ako ho máš, aby sa kód rozbehol do tvojej nekonečnej slučky).
+2. Pripojenie z GDB do bežiaceho kódu:
+Spusti arm-none-eabi-gdb (aj bez .elf súboru to funguje na úrovni surových inštrukcií) a pripoj sa:
+bash
+
+arm-none-eabi-gdb
+(gdb) target remote :3333
+
+Use code with caution.
+Čo sa stane:
+
+    V momente, keď zadáš target remote :3333, GDB pošle signál SIGINT a okamžite zmrazí procesor presne na tej inštrukcii, kde sa v nekonečnom cykle práve nachádzal.
+    Uvidíš adresu aktuálnej inštrukcie (register pc).
+
+3. Základné príkazy na obhliadku miesta činu:
+
+    info registers (alebo skratka i r) – vypíše aktuálny stav všetkých registrov (r0–r12, sp, lr, pc, xpsr).
+    x/5i $pc – disassembluje a vypíše 5 nasledujúcich inštrukcií od aktuálneho Program Countera (pc), aby si videl tú svoju nekonečnú slučku.
+    stepi (alebo si) – vykoná jeden krok v slučke.
+    continue (alebo c) – pustí slučku znova naplno (prerušíš ju opäť cez Ctrl+C).
+
+Je to super rýchly spôsob, ako si overiť, že spojenie funguje, bez toho, aby si teraz musel čokoľvek rekompilovať.
+Keď budeš nabudúce pokračovať, chceš sa pozrieť na:
+Konkrétne GDB príkazy na čítanie GPIO registrov priamo z pamäte (napr. cez príkaz x/wx)
+Alebo na úpravu makefile, aby generoval .elf s ladiacimi symbolmi?
+AI responses may include mistakes. Learn more
+ok. vyzera, ze vsetko funguje.
+Program zastal na nekonecnej slucke 0x26: b,n 0x26
+Chcelo by sa pozriet do tabulky vektorov, kde je vektor statu programu .... mala by to byt
+adresa 0000, alebo 0004 ...32-bit hodnota, maly endian ...ak dobre pamatam.
+Asi to bol 0004: ten 0000 bol nieco ine.
+Ako sa tam pozriem, kde moj program vlastne zacina ?
+Pamätáš si to úplne presne – Reset vektor je na adrese 0x00000004 a na 0x00000000 je počiatočná hodnota zásobníka (Main Stack Pointer).
+Na zobrazenie týchto dvoch 32-bitových hodnôt priamo z pamäte zadaj v GDB príkaz x (examine):
+gdb
+
+(gdb) x/2wx 0x0
+
+Use code with caution.
+Čo tento príkaz urobí:
+
+    x – prečíta pamäť (examine).
+    2 – vypíše 2 položky za sebou.
+    w – veľkosť jednej položky bude Word (32 bitov = 4 bajty).
+    x – formát výpisu bude hexadecimálny (GDB sa o little-endian postará samo a vyskladá ti celé 32-bitové číslo).
+
+Ako prečítať výsledok:
+Dostaneš výpis v takomto tvare (príklad):
+text
+
+0x0:    0x20020000    0x00000009
+
+Use code with caution.
+
+    Prvé číslo (0x00000000) je počiatočná adresa zásobníka (SP / MSP).
+    Druhé číslo (0x00000004) je Reset vektor – adresa, kde tvoj program začína.
+    (Poznámka: Vďaka ARM Thumb režimu bude posledný bit nastavený na 1, takže namiesto 0x08 tam uvidíš 0x09 – procesor tým vie, že má spustiť Thumb inštrukcie na adrese 0x08).
+
+Bonusový tip: Okamžitý výpis kódu od štartu
+Ak si chceš rovno pozrieť inštrukcie na adrese, kam ukazuje Reset vektor (bez ručného odčítavania tej jednotky), môžeš použiť bitový posun alebo masku priamo v GDB:
+gdb
+
+(gdb) x/15i (*(uint32_t*)0x4) & ~1
+
+Use code with caution.
+(Týmto povieš GDB: zober 32-bitovú hodnotu z adresy 0x4, vynuluj posledný Thumb bit cez & ~1 a vypíš prvých 15 inštrukcií).
+Ak sa ti podarí pozrieť na začiatok kódu, chceš sa hneď pozrieť aj na obsah konkrétneho GPIO registra (napr. nastavenie pinov), alebo na dnes už končíme?
+AI responses may include mistakes. Learn more
+Ano. presne toto som dostal.
+Cize to 200020000 ... to bude nejake prerusenie ... nepamatam ake
+a to 0x09 ... to je zaciatok mojho programu. ...teda, ako si ma uz naucil:
+adresa 0x08 a to +1 znamena Thumb. Tak ?
+Áno, tú adresu 0x09 si rozlúštil úplne presne – kód začína na 0x08 a +1 znamená Thumb režim.
+Pri tej prvej hodnote (0x20020000) však nejde o prerušenie, ale o adresu vrcholu zásobníka (Main Stack Pointer). Architektúra ARM Cortex-M
+má na začiatku tabuľky vektorov špeciálnu dvojicu:
+
+    0x00000000 (MSP – vrchol zásobníka): Procesor si túto hodnotu (v tvojom prípade 0x20020000, čo je koniec RAM pamäte) hneď po zapnutí automaticky nahrá do registra SP. Vďaka tomu vie okamžite používať zásobník bez toho, aby si ho musel inicializovať ručne v assembleri.
+    0x00000004 (Reset vektor): Toto je v podstate úplne prvé „prerušenie“ (Reset handler). Procesor z neho vyčíta štartovaciu adresu (0x08), uvidí najnižší bit v 1 (Thumb režim) a skočí tam.
+    0x00000008 a vyššie: Až na ďalších pozíciách v tabuľke nasledujú skutočné prerušenia a výnimky (NMI, HardFault, SysTick atď.).
+
+(Poznámka: V tvojom minikóde si zrejme definoval len prvé dve slová tabuľky vektorov – zásobník a Reset – a hneď za nimi na adrese 0x08 už začína tvoj program, preto sa tam hneď skočilo).
+Keď budeš nabudúce pokračovať, chceš si:
+
+    Vykrokovať program od úplného začiatku pomocou monitor reset a stepi
+    Pozrieť sa, ako vyzerá tabuľka vektorov priamo v tvojom .s zdrojáku?
+
+AI responses may include mistakes. Learn more
+Ano. ano. Dakujem za pripomenutie. ...To s tym 0x09 ...:-) zacat pisat program do tabulky prerureni ... to sme teda dobri hulvati :-)
+Podme sa zahrat ...a presubne za pomoci gdb kod niekam za tabulku preruseni.
+Ci ? ... vlastne je to vo flash, to asi za behu neprepiseme, to treba akoby vyrobit novy obsah flash. Vsak ? ... takze to nie.
+podme si iba disassemblovat to, co mame, ...a ak existuje kusok RAM pre zapis prodramu, tak skusme si obsah programu akoby prepisat tam a spustit nejakym branch/jump prikazom a pretracovat instrukciu po instrukcii. co Ty na to ?
+To je parádny nápad – poďme spustiť kód priamo z RAM!
+S tou Flash pamäťou máš pravdu – na reálnom hardvéri by si ju takto ľahko neprepísal. Na čipoch nRF52
+(Cortex-M4) je však interná SRAM na adrese 0x20000000 spustiteľná (nemá zapnutú ochranu XN – Execute Never), takže môžeme tvoj program skopírovať do RAM a presmerovať tam procesor.
+1. Najprv sa pozrieme, čo máme vo Flash (Disassembly)
+Vypíš si celý svoj program od adresy 0x08 po nekonečnú slučku na 0x26 (to je približne 15–16 inštrukcií):
+gdb
+
+(gdb) x/16i 0x8
+
+Use code with caution.
+(Pozri sa najmä na to, či v kóde nie sú inštrukcie ako ldr r0, [pc, #...], ktoré načítavajú konštanty uložené hneď za kódom – ak áno, tie konštanty prenesieme spolu s kódom).
+2. Skopírovanie kódu z Flash (0x08) do RAM (0x20000000)
+Nemusíš nič prepisovať bajt po bajte. V GDB
+máme k dispozícii priamo C-čkovú funkciu memcpy alebo si to prekopírujeme ako 32-bitové slová. Najjednoduchší spôsob, ktorý funguje vždy bez ohľadu na knižnice, je prekopírovať prvých pár slov (povedzme 64 bajtov = 16 slov, čo bohate pokryje aj tvoje literály za slučkou):
+gdb
+
+(gdb) set {int[16]}0x20000000 = {int[16]}0x8
+
+Use code with caution.
+(Týmto príkazom povieš GDB: zober blok 16-tich 32-bitových slov od adresy 0x8 a nakopíruj ich na začiatok RAM na adresu 0x20000000).
+Over si, že v RAM je teraz presne to isté ako vo Flash:
+gdb
+
+(gdb) x/16i 0x20000000
+
+Use code with caution.
+3. Skok do RAM a krokovanie
+Teraz zmeníme Program Counter ($pc) tak, aby ukazoval na začiatok nášho kódu v RAM, a začneme ho krokovať:
+gdb
+
+(gdb) set $pc = 0x20000000
+(gdb) stepi
+
+Use code with caution.
+(Poznámka: Keď nastavuješ priamo register $pc v GDB, GDB sa samo postará o to, aby Thumb bit zostal v poriadku, takže zadávaš čistú párnu adresu 0x20000000).
+Sleduj, čo sa stane s registrami (i r), keď budeš krokovaním (si) prechádzať tvojím kódom v RAM!
+Ak sa ti kód v RAM podarí spustiť, chceš si vyskúšať zmeniť priamo v RAM hodnotu nejakého registra alebo inštrukcie za behu, alebo si skontrolovať výstup na virtuálnom GPIO pine v Renode?
+AI responses may include mistakes. Learn more
+existuje nejake disassemblovanie, kde by mi DBG vypisal hex-dump instrukcie a vedla neho disassemblat- teda instrukciu tak ako mi ju pise ?
+Áno, v GDB
+stačí použiť prepínač /r (raw) pri príkaze disassemble (skratka disas).
+Príkaz x/16i vypisuje len čistý assembler bez hexadecimálnych bajtov, ale disassemble /r ti zobrazí oboje pekne vedľa seba.
+Príkaz na výpis hex-dumpu aj s inštrukciami:
+Zadaj rozsah adries od začiatku (0x8) po koniec (napr. 0x30):
+gdb
+
+(gdb) disassemble /r 0x8, 0x30
+
+Use code with caution.
+(Alebo kratšie: disas /r 0x8, 0x30)
+Ako bude vyzerať výstup:
+Dostaneš presne toto – adresu, surové hexadecimálne bajty inštrukcie (v little-endian poradí tak, ako sú uložené v pamäti) a hneď vedľa ich preklad:
+text
+
+Dump of assembler code from 0x8 to 0x30:
+   0x00000008:  06 48       ldr   r0, [pc, #24]   @ (0x24)
+   0x0000000a:  07 49       ldr   r1, [pc, #28]   @ (0x28)
+   ...
+   0x00000026:  fe e7       b.n   0x26
+
+Use code with caution.
+(Poznámka: Všimni si, že 16-bitové Thumb inštrukcie zaberajú 2 bajty – napr. fe e7 je skok b.n na seba samého, zatiaľ čo 32-bitové Thumb-2 inštrukcie budú mať 4 bajty).
+Bonus: Automatický výpis pri každom kroku (stepi)
+Ak chceš, aby ti GDB toto okno s hex-dumpom a aktuálnou šípkou => ukazovalo automaticky po každom jednom kroku si, nastav si display:
+gdb
+
+(gdb) display/5i $pc
+
+Use code with caution.
+A ak to chceš aj so surovými bajtmi pri každom kroku, zapni si prepínač:
+gdb
+
+(gdb) set disassemble-next-line on
+(gdb) set disassembly-flavor att
+
+Use code with caution.
+(S disas /r 0x8, 0x30 máš však najprehľadnejší celkový obraz naraz).
+Ak sa ti výpis cez disas /r zobrazí, chceš si skúsiť prepočítať alebo upraviť hex bajty niektorej inštrukcie priamo v RAM (napr. zmeniť hodnotu konštanty alebo cieľ skoku)?
+AI responses may include mistakes. Learn more
+yes. :-) chrumkave. ...este mame 30 minut
+Super, 30 minút je ideálny čas na poriadny live-patching priamo v RAM!
+Keďže si práve videl hex-dump svojich inštrukcií cez disas /r, poďme si vyskúšať, ako sa v ARM Thumb-2
+kódujú dáta a inštrukcie a ako ich zmeníš za behu bez kompilátora.
+1. Rýchla kontrola, či tvoj kód v RAM používa PC-relatívne načítanie
+Vo výpise disas /r 0x8, 0x40 si všimni inštrukcie na začiatku (pravdepodobne ldr r0, [pc, #...]). Tie fungujú tak, že si zoberú hodnotu uloženú o pár bajtov nižšie (tzv. literal pool – tam máš uložené adresy GPIO registrov a bitové masky).
+Ak si to už skopíroval do RAM (set {int[16]}0x20000000 = {int[16]}0x8), uisti sa, že si prekopíroval aj tú časť s dátami (teda 16 slov = 64 bajtov, čo pokryje adresy 0x08 až 0x48). Overíš si to tak, že dáš:
+gdb
+
+(gdb) disas /r 0x20000000, 0x20000038
+
+Use code with caution.
+Ak sú adresy za @ (0x200000...) správne prepočítané na RAM, tvoj kód je 100 % relokovateľný (Position Independent) a pobeží v RAM úplne rovnako ako vo Flash!
+2. Experiment A: Zmena dát za behu (bez zmeny inštrukcií)
+Pozri sa vo výpise disas /r 0x20000000, 0x20000038, kde končí inštrukcia b.n 0x2000001e (tvoja nekonečná slučka). Hneď za ňou ležia 32-bitové konštanty (adresa GPIO portu a hodnota, ktorú zapisuješ, napr. maska pinu).
+Vypíš si ich ako 32-bitové slová:
+gdb
+
+(gdb) x/8wx 0x20000020
+
+Use code with caution.
+(Uprav adresu 0x20000020 podľa toho, kde končí tvoja slučka).
+Skús zmeniť hodnotu tej konštanty (napr. bitovú masku pre iný GPIO pin) priamo v RAM:
+gdb
+
+(gdb) set {int}0x20000028 = 0x00000000
+
+Use code with caution.
+(Týmto napríklad namiesto zapnutia LEDky zapíšeš do registra nulu – teda ju zhasneš alebo zmeníš pin).
+3. Experiment B: Zmena samotnej inštrukcie (strojového kódu)
+V Thumb režime má inštrukcia nop (No Operation – nerob nič) hexadecimálny kód 0xbf00 (v pamäti uložené v little-endian poradí ako bajty 00 bf).
+Ak chceš v RAM zneškodniť nejakú inštrukciu (napríklad preskočiť zápis do GPIO registra str r1, [r0]):
+
+    Nájdi jej adresu v RAM (napr. 0x20000014).
+    Prepíš tieto 2 bajty inštrukciou nop (0xbf00):
+
+gdb
+
+(gdb) set {short}0x20000014 = 0xbf00
+
+Use code with caution.
+(Použili sme {short}, lebo Thumb inštrukcia má 16 bitov = 2 bajty).
+
+    Pozri sa znova cez disas /r 0x20000000, 0x20000025 – uvidíš, že tvoja pôvodná inštrukcia zmizla a nahradil ju čistý nop!
+
+4. Spustenie a krokovanie upraveného kódu v RAM
+Nastav $pc na začiatok v RAM a prebehni si to krok za krokom (si) so sledovaním registrov (i r r0 r1 r2):
+gdb
+
+(gdb) set $pc = 0x20000000
+(gdb) si
+
+Use code with caution.
+Aký výsledok si dostal po spustení kódu z RAM – podarilo sa ti zmeniť hodnotu v registroch alebo prepísať inštrukciu na nop? Ak chceš, môžeme sa teraz pozrieť na stav samotnej periférie (GPIO pinu) priamo v Renode konzole.
+AI responses may include mistakes. Learn more
+Ako si v renode preverim, ze GDB server bezi ?
+V Renode (priamo v jeho Monitor konzole, kde máš prompt (monitor) alebo (machine-0)) si bežiaci GDB server preveríš dvoma rýchlymi príkazmi:
+1. Zoznam otvorených sieťových portov / serverov v Renode
+Zadaj priamo v Renode konzole príkaz na výpis externých pripojení alebo stavu GDB servera:
+text
+
+(machine-0) machine IsGdbServerConnected
+
+Use code with caution.
+
+    Vráti True, ak je tvoj arm-none-eabi-gdb práve pripojený.
+    Vráti False, ak GDB server síce beží, ale žiadny klient nie je momentálne pripojený (prípadne vypíše chybu, ak server vôbec nebol spustený).
+
+2. Kontrola portu priamo v operačnom systéme (Linux/macOS/Windows)
+Ak chceš mať 100 % istotu, že Renode naozaj počúva na porte 3333 (aj keď ešte nie si pripojený cez GDB), otvor si nový terminál a zadaj:
+
+    Linux / macOS:
+    bash
+
+    ss -tulnp | grep 3333
+
+    Use code with caution.
+    (alebo staršie netstat -an | grep 3333 – uvidíš stav LISTEN pri procese mono alebo renode).
+    Windows (PowerShell / CMD):
+    cmd
+
+    netstat -ano | findstr 3333
+
+    Use code with caution.
+
+Tip: Vypísanie všetkých príkazov pre GDB v Renode
+Ak si v Renode konzole zadáš:
+text
+
+(machine-0) machine
+
+Use code with caution.
+(a stlačíš Tab alebo napíšeš machine a Enter), Renode ti vypíše všetky dostupné metódy pre daný stroj – vrátane StartGdbServer, StopGdbServer a IsGdbServerConnected.
+Podarilo sa ti cez IsGdbServerConnected overiť stav spojenia, alebo ti GDB hlási nejakú chybu pri pripájaní?
+AI responses may include mistakes. Learn more
+Skip to previous prompt
+AI Mode response is ready
+Ask about
