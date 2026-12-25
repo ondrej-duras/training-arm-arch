@@ -107,7 +107,7 @@
     priklad: **x/2bu 0x20000000**
     - **x/** - prikaz explain
     - 2 - dve polozky
-    - b - bajty b=byte,s=16-bit,w=32-bit,d=64-bit,f=float,i=instruction
+    - b - bajty b=byte,s=16-bit,h=16-bit taktiez(halfWord),w=32-bit,d=64-bit,f=float,i=instruction
     - u - format u=unsigned,d=decimal_signed,x-hexa
     - 0x20000000 - adresa 2000 0000hexa = prvy byte SRAM chipu
 
@@ -152,6 +152,47 @@
    ```text
    set debug remote 1
    ```
+20. popis udaja, napriklad registra po bitoch
+   ```text
+    (gdb) p/t $xpsr
+    $1 = 1000000000000000000000000
+   ```
 
+21. tabulka vektorov ...aspon prvych par:
+ - 0x00000000 – Počiatočná hodnota Stack Pointera (SP, napr. 0x20020000 – koniec 128 kB SRAM v nRF52833).
+ - 0x00000004 – Reset Vector (adresa, kde začína tvoj kód + 1 kvôli Thumb režimu, napr. 0x00000009).
+ - 0x00000008 – NMI Handler (adresa prerušenia Non-Maskable Interrupt).
+ - 0x0000000C – HardFault Handler.
+
+22. prikazy stepi a nexti
+  prikazy pre dalsi krok.
+  Prikaz **stepi** vykona dalsiu instrukciu.
+  Ak narazi na volanie podprogramu, tak vojde do podprogramu a pokracuje v nom
+  Naopak prikaz **nexti** sice tiez vykona jednu instrukciu, avsak ak narazi
+  na volanie podprogramu, tak vykona cely podprogram ako jeden krok.
+  ... Ovsem ... zo zaciatku pravdepodobne treba zosynchronizovat
+  procesor emulovanej platformy s debugerom a to tak,
+  ze sa procesor vyresetuje z debugera
+
+23. re-synchronizacia renode a debura
+  ```test
+  (gdb) monitor cpu Reset
+  (gdb) monitor cpu Step
+  (gdb) set $pc=0x20000001
+  (gdb) monitor cpu Step
+  (gdb) stepi
+  (gdp) nexti
+  ```
+  Ten **monitor cpu Reset** je pre zosynchronizovanie
+  debugera s emulatorom nutny.
+  Kontrola adresy dalsej vykonavanej instrukcie sa da nasledne
+  previest prikazom **monitor cpu Step**  .
+  Az potom si mozme nastavit adresu v registri na lubovolnu
+  a pokracovat prikazmi **stepi** (skratene si), alebo 
+  **nexti** (skratene ni) .
+  Pozor: Netreba zabudat na Step a Reset, ze sa pisu velkymi pismenami.
+  a tiez na to, ze Thumb mode sa dosahuje adresou dalsej instrukcie +1.
+  Cize na Cortex-M4F ak chceme pokracovat na prvej sdrese SRAM,
+  tak musime set $pc=0x20000001 a nie 0x20000000.
 
 

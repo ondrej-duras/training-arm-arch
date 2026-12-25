@@ -11,7 +11,7 @@
 
 # Vendor's Documentation is toooooo big for GIT
 # ... related .md files keep updated/commited, but no .pdf
-Vendors-Docs/*.pdf
+*.pdf
 
 # troubleshooting .log file also may be toooooooo long
 *.log

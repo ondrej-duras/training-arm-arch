@@ -10,7 +10,9 @@ OC = arm-none-eabi-objcopy
 #RN = renode
 #RN = c:/opt/Renode/Renode.exe
 #RN = c:/opt/renode/bin/Renode.exe --console
-RN = C:\opt\renode17\renode.exe --console
+#RN = C:/opt/renode16/bin/renode.exe --console
+RN = C:/opt/renode17/renode.exe --console
+GDB = c:/opt/arm/bin/arm-none-eabi-gdb.exe
 
 # build parameters
 CFLAGS = -mcpu=cortex-m4 -mthumb -O0 -g
@@ -19,8 +21,8 @@ MEMDEF  = 004-nRF52833.ld
 
 help:
 	@echo "make all ...... build a code"
-	@echo "make run ...... emulate built application"
-	@echo "make runa ..... emulate built application using c:\opt\renode"
+	@echo "make run ...... emulate built application (step 1.)"
+	@echo "make gdb ...... starts GNU Debuger (step 2.)"
 	@echo "make clean .... delete all non-commitable/temporary data and binaries"
 
 # list of results
@@ -36,6 +38,12 @@ all: 00A-LED-ON.hex
 
 run:  00A-LED-ON.hex 003-LED-ON.resc 002-microbit_v2.repl
 	$(RN) 003-LED-ON.resc
+
+gdb:  00A-LED-ON.hex 003-LED-ON.resc 002-microbit_v2.repl
+	@echo "use following command to connect renode.io:"
+	@echo "target remote :7000"
+	$(GDB)
+
 
 clean:
 	echo "removing all non-commitable files and binaries"

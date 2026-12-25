@@ -10,7 +10,7 @@ machine LoadPlatformDescription $CWD/002-microbit_v2.repl
 
 
 # 3. loading application into platfomr FLASH memory
-# sysbu LoadELF @00A-LED-ON.elf
+# sysbus LoadELF @00A-LED-ON.elf
 sysbus LoadHEX @00A-LED-ON.hex
 
 
