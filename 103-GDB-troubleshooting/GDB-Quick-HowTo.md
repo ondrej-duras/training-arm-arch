@@ -195,4 +195,29 @@
   Cize na Cortex-M4F ak chceme pokracovat na prvej sdrese SRAM,
   tak musime set $pc=0x20000001 a nie 0x20000000.
 
+24. vypisanie binarnych a znakovych dat, pripadne retazcov
+   ```text
+    (gdb) x/10c
+    0x52:   0 '\000'        0 '\000'        0 '\000'        0 '\000'        0 '\000'        0 '\000'        0 '\000'        0 '\000'
+    0x5a:   0 '\000'        0 '\000'
+    (gdb) x/10c 0x8
+    0x8:    79 'O'  -16 'đ' -96 ' ' 64 '@'  1 '\001'        33 '!'  -64 'Ŕ' -8 'ř'
+    0x10:   84 'T'  23 '\027'
+    (gdb) x/10t 0x8
+    0x8:    01001111        11110000        10100000        01000000        00000001        00100001        11000000        11111000
+    0x10:   01010100        00010111
+    (gdb) x/s 0x20000000
+    0x20000000:     "Ahoj svet"
+  ```
+
+25. prepisovanie pamate kusmi dat
+   ```text
+    set {int}0x20000000 = 0xdeadbeef
+    set {short}0x20000004 = 0x1234
+    set {char}0x20000006 = 0xff
+    set {int[4]}0x20000010 = {10, 20, 30, 40}
+    set {char[6]}0x20000020 = "Ahoj!"
+    set {char[9]}0x20000020 = "Ahoj svet"
+   ```
+
 
